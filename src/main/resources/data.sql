@@ -14,8 +14,14 @@ INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, 
 INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (14, 'A problem about converting a decimal number to binary', 'LEVEL1', 'Input should be a non-negative integer', 'Decimal to Binary Converter', 'Input: 10, Output: 1010');
 INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (15, 'A problem about counting the number of vowels in a string', 'LEVEL2', 'No restrictions', 'Vowel Counter', 'Input: "hello world", Output: 3');
 
-INSERT INTO PROBLEM_FORMAT (PROBLEM_ID, PROBLEM_STANDARD_FORMAT_ID, LANGUAGE, CODE) VALUES (1, 1, 'JAVA', 'public class Solution {\n   public static String solution(String input) {\n return input;\n    }\n}');
-INSERT INTO PROBLEM_FORMAT (PROBLEM_ID, PROBLEM_STANDARD_FORMAT_ID, LANGUAGE, CODE) VALUES (1, 2, 'PYTHON', 'def solution(input):\n    answer = ""\n    return answer');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_ID, PROBLEM_STANDARD_FORMAT_ID, LANGUAGE, CODE) VALUES (1, 1, 'JAVA', 'public class Solution {
+   public static String solution(String input) {
+ return input;
+    }
+}');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_ID, PROBLEM_STANDARD_FORMAT_ID, LANGUAGE, CODE) VALUES (1, 2, 'PYTHON', 'def solution(input):
+    answer = ""
+    return answer');
 
 INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, INPUT, OUTPUT, PROBLEM_ID) VALUES (1, 'apple', 'elppa', 1);
 INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, INPUT, OUTPUT, PROBLEM_ID) VALUES (2, 'banana', 'ananab', 1);

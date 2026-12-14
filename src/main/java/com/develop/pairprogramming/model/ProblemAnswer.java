@@ -13,6 +13,7 @@ public class ProblemAnswer {
     @Id
     @GeneratedValue
     private Long problemAnswerId;
+    @Column(length = 65536)
     private String code;
     @Enumerated(EnumType.STRING)
     private ProblemLanguage language;
