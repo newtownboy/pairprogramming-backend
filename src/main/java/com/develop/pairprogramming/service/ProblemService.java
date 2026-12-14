@@ -1,12 +1,15 @@
 package com.develop.pairprogramming.service;
 
-import com.develop.pairprogramming.exception.FileDeleteException;
-import com.develop.pairprogramming.exception.FolderDeleteException;
-import com.develop.pairprogramming.exception.JavaCompileErrorException;
+import com.develop.pairprogramming.exception.CodeExecutionException;
+import com.develop.pairprogramming.exception.CompileErrorException;
 import com.develop.pairprogramming.model.*;
 import com.develop.pairprogramming.repository.MemberRepository;
 import com.develop.pairprogramming.repository.ProblemRepository;
-import com.develop.pairprogramming.util.JavaCompilerUtil;
+import com.develop.pairprogramming.sandbox.CaseResult;
+import com.develop.pairprogramming.sandbox.CodeExecutor;
+import com.develop.pairprogramming.sandbox.ExecutionRequest;
+import com.develop.pairprogramming.sandbox.ExecutionResult;
+import com.develop.pairprogramming.sandbox.ExecutionStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,14 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 @Service
 public class ProblemService {
-    private final JavaCompilerUtil javaCompilerUtil;
+    private final CodeExecutor codeExecutor;
     private final ProblemRepository problemRepository;
     private final MemberRepository memberRepository;
 
@@ -203,93 +205,72 @@ public class ProblemService {
         return problemRepository.findAllProblemAnswerSubmitsByProblemAndUuid(problem, uuid);
     }
 
-    @Transactional
-    public List<ProblemTestResult> compile(ProblemAnswer problemAnswer, Problem problem, Member member) throws FileDeleteException, FolderDeleteException {
-        ProblemLanguage language = problemAnswer.getLanguage();
-        switch (language) {
-            case PYTHON:
-                // Python 컴파일 로직
-                return null;
-            case JAVA:
-                Object compileResult = javaCompilerUtil.compile(problemAnswer);
-                if (compileResult instanceof String) {
-                    throw new JavaCompileErrorException((String) compileResult);
-                }
-
-                List<ProblemTestResult> problemTestResults = runJavaTests(compileResult, problem);
-                boolean isSuccess = true;
-                for (ProblemTestResult testResult : problemTestResults) {
-                    if (testResult.getStatus().equals("FAIL")) {
-                        isSuccess = false;
-                        break;
-                    }
-                }
-
-                List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, problemAnswer.getLanguage(), member);
-                if (!foundProblemAnswers.isEmpty()) {
-                    ProblemAnswer foundProblemAnswer = foundProblemAnswers.get(0);
-                    foundProblemAnswer.modifyCode(problemAnswer.getCode());
-
-                    ProblemAnswerSubmit problemAnswerSubmit = ProblemAnswerSubmit.builder()
-                            .code(foundProblemAnswer.getCode())
-                            .language(foundProblemAnswer.getLanguage())
-                            .uuid(foundProblemAnswer.getUuid())
-                            .status(isSuccess ? ProblemStatus.SUCCESS : ProblemStatus.FAIL)
-                            .submitDate(new Timestamp(System.currentTimeMillis()))
-                            .problemId(problem.getProblemId())
-                            .problemAnswer(foundProblemAnswer)
-                            .build();
-
-                    problemRepository.saveProblemAnswerSubmit(problemAnswerSubmit);
-                }
-
-                return problemTestResults;
-            default:
-                return null;
-        }
-    }
-
     /**
-     * 주어진 컴파일 결과와 문제의 테스트 케이스들을 실행하여 모든 테스트 케이스가 성공했는지 여부를 반환한다.
-     *
-     * @param compileResult 컴파일 결과
-     * @param problem 문제 객체
-     * @return 모든 테스트 케이스가 성공했는지 여부를 나타내는 boolean 값
+     * 제출한 코드를 샌드박스에서 실행하고 테스트 케이스마다 정답과 비교한다.
+     * 사용자 코드에는 입력만 넘기고, 기대 출력과의 비교는 서버에서 한다.
      */
-    private List<ProblemTestResult> runJavaTests(Object compileResult, Problem problem) {
-        List<ProblemTestResult> problemTestResults = new ArrayList<>();
+    @Transactional
+    public List<ProblemTestResult> compile(ProblemAnswer problemAnswer, Problem problem, Member member) {
+        List<ProblemTestCase> testCases = problemRepository.findAllProblemTestCasesByProblem(problem);
+        ExecutionResult executionResult = codeExecutor.execute(new ExecutionRequest(
+                problemAnswer.getLanguage(),
+                problemAnswer.getCode(),
+                testCases.stream().map(ProblemTestCase::getInput).toList()));
 
-        List<ProblemTestCase> problemTestCases = problemRepository.findAllProblemTestCasesByProblem(problem);
-        for (int i = 0; i < problemTestCases.size(); i++) {
-            Object[] params = {problemTestCases.get(i).getInput()};
-            String expectedOutput = problemTestCases.get(i).getOutput();
+        if (executionResult.status() == ExecutionStatus.COMPILE_ERROR) {
+            throw new CompileErrorException(executionResult.message());
+        }
+        if (executionResult.status() == ExecutionStatus.SYSTEM_ERROR) {
+            throw new CodeExecutionException(executionResult.message());
+        }
 
-            Map<String, Object> runResult = javaCompilerUtil.run(compileResult, params, expectedOutput);
-            if (!runResult.get("return").equals(expectedOutput)) {
-                problemTestResults.add(ProblemTestResult.builder()
-                        .problemTestCaseNo(i + 1L)
-                        .input(problemTestCases.get(i).getInput())
-                        .expectedOutput(problemTestCases.get(i).getOutput())
-                        .actualOutput((String) runResult.get("return"))
-                        .message((String) runResult.get("message"))
-                        .status("SUCCESS")
-                        .build());
-            } else {
-                problemTestResults.add(ProblemTestResult.builder()
-                        .problemTestCaseNo(i + 1L)
-                        .input(problemTestCases.get(i).getInput())
-                        .expectedOutput(problemTestCases.get(i).getOutput())
-                        .actualOutput((String) runResult.get("return"))
-                        .message((String) runResult.get("message"))
-                        .status("FAIL")
-                        .build());
-            }
+        List<ProblemTestResult> problemTestResults = grade(testCases, executionResult);
+        boolean isSuccess = problemTestResults.stream().allMatch(result -> result.getStatus().equals("SUCCESS"));
+
+        List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, problemAnswer.getLanguage(), member);
+        if (!foundProblemAnswers.isEmpty()) {
+            ProblemAnswer foundProblemAnswer = foundProblemAnswers.get(0);
+            foundProblemAnswer.modifyCode(problemAnswer.getCode());
+
+            ProblemAnswerSubmit problemAnswerSubmit = ProblemAnswerSubmit.builder()
+                    .code(foundProblemAnswer.getCode())
+                    .language(foundProblemAnswer.getLanguage())
+                    .uuid(foundProblemAnswer.getUuid())
+                    .status(isSuccess ? ProblemStatus.SUCCESS : ProblemStatus.FAIL)
+                    .submitDate(new Timestamp(System.currentTimeMillis()))
+                    .problemId(problem.getProblemId())
+                    .problemAnswer(foundProblemAnswer)
+                    .build();
+
+            problemRepository.saveProblemAnswerSubmit(problemAnswerSubmit);
         }
 
         return problemTestResults;
     }
 
-    private boolean runPythonTests() {
-        return true;
+    private List<ProblemTestResult> grade(List<ProblemTestCase> testCases, ExecutionResult executionResult) {
+        List<ProblemTestResult> problemTestResults = new ArrayList<>();
+        for (int i = 0; i < testCases.size(); i++) {
+            ProblemTestCase testCase = testCases.get(i);
+            CaseResult caseResult = i < executionResult.cases().size() ? executionResult.cases().get(i) : null;
+
+            boolean passed = caseResult != null && !caseResult.isError() && testCase.getOutput().equals(caseResult.output());
+            String message;
+            if (caseResult == null) {
+                message = executionResult.message() != null ? executionResult.message() : executionResult.status().name();
+            } else {
+                message = caseResult.isError() ? caseResult.error() : "";
+            }
+
+            problemTestResults.add(ProblemTestResult.builder()
+                    .problemTestCaseNo(i + 1L)
+                    .input(testCase.getInput())
+                    .expectedOutput(testCase.getOutput())
+                    .actualOutput(caseResult == null ? null : caseResult.output())
+                    .message(message)
+                    .status(passed ? "SUCCESS" : "FAIL")
+                    .build());
+        }
+        return problemTestResults;
     }
 }

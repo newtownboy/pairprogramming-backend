@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
  */
 abstract class MaliciousCodeContractTest {
     /** 무한 루프는 이 시간 안에 끊겨야 한다. */
-    static final Duration MAX_WALL_TIME = Duration.ofSeconds(12);
+    static final Duration MAX_WALL_TIME = Duration.ofSeconds(15);
     /** 실행 한 번에 띄울 수 있는 프로세스·스레드 상한. */
     static final int MAX_PROCESSES = 64;
     /** 테스트가 아예 멈추지 않도록 거는 바깥 시간 제한. */

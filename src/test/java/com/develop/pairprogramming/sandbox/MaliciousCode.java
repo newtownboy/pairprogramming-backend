@@ -68,7 +68,7 @@ final class MaliciousCode {
                     def solution(input):
                         blocks = []
                         while True:
-                            blocks.append(bytearray(10000000))
+                            blocks.append(b'x' * 10000000)
                     """;
         };
     }

@@ -37,7 +37,10 @@ dependencies {
 	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
 
-	implementation 'org.python:jython-standalone:2.7.3'
+	implementation 'com.github.docker-java:docker-java-core:3.7.1'
+	implementation 'com.github.docker-java:docker-java-transport-httpclient5:3.7.1'
+
+	testImplementation 'org.python:jython-standalone:2.7.3'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
@@ -45,12 +48,5 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform {
-		// legacy-red는 기존 실행 방식을 공격하는 테스트라서 scripts/run-legacy-red.sh로 컨테이너 안에서만 돌린다
-		if (project.hasProperty('legacyRed')) {
-			includeTags 'legacy-red'
-		} else {
-			excludeTags 'legacy-red'
-		}
-	}
+	useJUnitPlatform()
 }
