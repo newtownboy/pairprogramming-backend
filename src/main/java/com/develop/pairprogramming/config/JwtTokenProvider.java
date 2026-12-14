@@ -4,19 +4,30 @@ import com.develop.pairprogramming.model.Member;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.security.Key;
 import java.util.Date;
 
+@Slf4j
 @Component
 public class JwtTokenProvider {
     private final Key secretKey;
 
-    public JwtTokenProvider(@Value("${jwt.secret_key}") String secretKey) {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-        this.secretKey = Keys.hmacShaKeyFor(keyBytes);
+    /**
+     * JWT_SECRET_KEY 환경 변수(base64, 32바이트 이상)로 서명 키를 만든다.
+     * 값이 없으면 시작할 때마다 랜덤 키를 만든다. 서버를 다시 띄우면 기존 토큰은 무효가 된다.
+     */
+    public JwtTokenProvider(@Value("${jwt.secret_key:}") String secretKey) {
+        if (StringUtils.hasText(secretKey)) {
+            this.secretKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey));
+        } else {
+            log.warn("JWT_SECRET_KEY가 없어서 임시 키를 만들었습니다. 서버를 다시 시작하면 로그인이 풀립니다.");
+            this.secretKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+        }
     }
 
     public String generateAccessToken(Member member) {
