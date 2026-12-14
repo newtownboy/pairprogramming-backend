@@ -45,5 +45,12 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		// legacy-red는 기존 실행 방식을 공격하는 테스트라서 scripts/run-legacy-red.sh로 컨테이너 안에서만 돌린다
+		if (project.hasProperty('legacyRed')) {
+			includeTags 'legacy-red'
+		} else {
+			excludeTags 'legacy-red'
+		}
+	}
 }
