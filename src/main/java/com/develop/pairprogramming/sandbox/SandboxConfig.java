@@ -40,16 +40,22 @@ public class SandboxConfig {
     }
 
     /**
-     * 서버가 뜬 뒤 별도 스레드에서 샌드박스를 한 번 실행해 둔다. Docker가 없어도 서버 시작은 막지 않는다.
+     * 서버가 뜬 뒤 별도 스레드에서 남은 컨테이너를 지우고 샌드박스를 한 번 실행해 둔다. Docker가 없어도 서버 시작은 막지 않는다.
      */
     @Bean
-    public ApplicationListener<ApplicationReadyEvent> sandboxWarmUp(DockerSandboxExecutor executor) {
-        return event -> Thread.ofVirtual().name("sandbox-warm-up").start(() -> {
-            try {
-                executor.warmUp();
-            } catch (RuntimeException e) {
-                log.warn("샌드박스 워밍업 실패. Docker 연결(DOCKER_HOST)을 확인하세요.", e);
+    public ApplicationListener<ApplicationReadyEvent> sandboxWarmUp(DockerSandboxExecutor executor, SandboxProperties properties) {
+        return event -> {
+            if (!properties.isPrepareOnStartup()) {
+                return;
             }
-        });
+            Thread.ofVirtual().name("sandbox-warm-up").start(() -> {
+                try {
+                    executor.removeLeftovers();
+                    executor.warmUp();
+                } catch (RuntimeException e) {
+                    log.warn("샌드박스 준비 실패. Docker 연결(DOCKER_HOST)을 확인하세요.", e);
+                }
+            });
+        };
     }
 }

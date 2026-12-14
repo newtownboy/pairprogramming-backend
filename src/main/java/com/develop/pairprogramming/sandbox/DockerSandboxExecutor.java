@@ -8,6 +8,7 @@ import com.github.dockerjava.api.command.WaitContainerResultCallback;
 import com.github.dockerjava.api.exception.DockerClientException;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Capability;
+import com.github.dockerjava.api.model.Container;
 import com.github.dockerjava.api.model.Frame;
 import com.github.dockerjava.api.model.HostConfig;
 import com.github.dockerjava.api.model.LogConfig;
@@ -70,6 +71,23 @@ public class DockerSandboxExecutor implements CodeExecutor {
                 slots.release();
             }
         }
+    }
+
+    /**
+     * 서버가 실행 도중 죽으면 컨테이너가 지워지지 않고 남는다. 서버를 시작할 때 라벨로 찾아서 지운다.
+     *
+     * @return 지운 컨테이너 수
+     */
+    public int removeLeftovers() {
+        List<Container> leftovers = docker.listContainersCmd()
+                .withShowAll(true)
+                .withLabelFilter(List.of(LABEL))
+                .exec();
+        leftovers.forEach(container -> remove(container.getId()));
+        if (!leftovers.isEmpty()) {
+            log.warn("남아 있던 샌드박스 컨테이너 {}개를 지웠습니다.", leftovers.size());
+        }
+        return leftovers.size();
     }
 
     /**

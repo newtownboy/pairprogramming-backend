@@ -22,6 +22,8 @@ public class SandboxProperties {
     private int outputLimitBytes = 64 * 1024;
     private int codeLimitBytes = 64 * 1024;
     private int inputLimitBytes = 64 * 1024;
+    /** 서버 시작 후 남은 컨테이너 정리와 워밍업을 할지. 테스트에서는 끈다. */
+    private boolean prepareOnStartup = true;
     /** 실행할 사용자. 이미지의 nobody 계정. */
     private String user = "65534:65534";
     private Language java = new Language("eclipse-temurin:21-jdk-alpine", 256);

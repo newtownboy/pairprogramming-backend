@@ -59,4 +59,18 @@ class DockerSandboxMaliciousCodeTest extends MaliciousCodeContractTest {
                 .exec();
         assertThat(leftovers).isEmpty();
     }
+
+    @Test
+    void 서버가_죽어서_남은_컨테이너는_다시_시작할_때_지운다() {
+        docker.createContainerCmd("python:3.12-alpine")
+                .withLabels(java.util.Map.of(DockerSandboxExecutor.LABEL, "true"))
+                .withCmd("sleep", "300")
+                .exec();
+
+        int removed = executor.removeLeftovers();
+
+        assertThat(removed).isEqualTo(1);
+        assertThat(docker.listContainersCmd().withShowAll(true)
+                .withLabelFilter(List.of(DockerSandboxExecutor.LABEL)).exec()).isEmpty();
+    }
 }
