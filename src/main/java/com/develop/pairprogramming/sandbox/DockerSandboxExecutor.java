@@ -72,6 +72,16 @@ public class DockerSandboxExecutor implements CodeExecutor {
         }
     }
 
+    /**
+     * 이미지 내려받기와 첫 컨테이너 기동은 느려서, 첫 제출이 시간 제한에 걸리지 않도록 미리 한 번씩 실행해 둔다.
+     */
+    public void warmUp() {
+        execute(new ExecutionRequest(ProblemLanguage.JAVA,
+                "public class Solution { public static String solution(String input) { return input; } }", List.of("warm-up")));
+        execute(new ExecutionRequest(ProblemLanguage.PYTHON,
+                "def solution(input):\n    return input\n", List.of("warm-up")));
+    }
+
     private String validate(ExecutionRequest request) {
         if (request.code() == null || request.code().isBlank()) {
             return "코드가 비어 있습니다.";

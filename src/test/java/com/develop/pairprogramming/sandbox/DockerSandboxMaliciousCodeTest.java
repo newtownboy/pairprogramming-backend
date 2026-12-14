@@ -27,6 +27,7 @@ class DockerSandboxMaliciousCodeTest extends MaliciousCodeContractTest {
         properties.setMaxConcurrent(1);
         docker = new SandboxConfig().sandboxDockerClient();
         executor = new DockerSandboxExecutor(docker, properties);
+        executor.warmUp();
     }
 
     @AfterAll

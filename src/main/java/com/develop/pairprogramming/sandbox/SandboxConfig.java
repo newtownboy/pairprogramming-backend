@@ -5,12 +5,16 @@ import com.github.dockerjava.core.DefaultDockerClientConfig;
 import com.github.dockerjava.core.DockerClientConfig;
 import com.github.dockerjava.core.DockerClientImpl;
 import com.github.dockerjava.httpclient5.ApacheDockerHttpClient;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
+@Slf4j
 @Configuration
 @EnableConfigurationProperties(SandboxProperties.class)
 public class SandboxConfig {
@@ -31,7 +35,21 @@ public class SandboxConfig {
     }
 
     @Bean
-    public CodeExecutor codeExecutor(DockerClient sandboxDockerClient, SandboxProperties properties) {
+    public DockerSandboxExecutor codeExecutor(DockerClient sandboxDockerClient, SandboxProperties properties) {
         return new DockerSandboxExecutor(sandboxDockerClient, properties);
+    }
+
+    /**
+     * 서버가 뜬 뒤 별도 스레드에서 샌드박스를 한 번 실행해 둔다. Docker가 없어도 서버 시작은 막지 않는다.
+     */
+    @Bean
+    public ApplicationListener<ApplicationReadyEvent> sandboxWarmUp(DockerSandboxExecutor executor) {
+        return event -> Thread.ofVirtual().name("sandbox-warm-up").start(() -> {
+            try {
+                executor.warmUp();
+            } catch (RuntimeException e) {
+                log.warn("샌드박스 워밍업 실패. Docker 연결(DOCKER_HOST)을 확인하세요.", e);
+            }
+        });
     }
 }
