@@ -1,10 +1,10 @@
 package com.develop.pairprogramming.model;
 
 import com.develop.pairprogramming.dto.request.MemberRequestDTO;
+import com.develop.pairprogramming.exception.InvalidPasswordException;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Getter;
-import com.develop.pairprogramming.exception.InvalidPasswordException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.nio.charset.StandardCharsets;
