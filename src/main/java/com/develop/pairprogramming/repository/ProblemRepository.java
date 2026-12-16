@@ -142,7 +142,7 @@ public class ProblemRepository {
      * @return 주어진 문제에 대한 모든 테스트 케이스 리스트
      */
     public List<ProblemTestCase> findAllProblemTestCasesByProblem(Problem problem) {
-        return em.createQuery("select p from ProblemTestCase p where p.problem = :problem", ProblemTestCase.class)
+        return em.createQuery("select p from ProblemTestCase p where p.problem = :problem order by p.problemTestCaseId", ProblemTestCase.class)
                 .setParameter("problem", problem)
                 .getResultList();
     }

@@ -11,8 +11,11 @@ public class Problem {
     @GeneratedValue
     private Long problemId;
     private String title;
+    @Column(length = 2000)
     private String description;
+    @Column(length = 1000)
     private String restriction;
+    @Column(length = 1000)
     private String inputOutputExample;
     @Enumerated(EnumType.STRING)
     private ProblemRank problemRank;
