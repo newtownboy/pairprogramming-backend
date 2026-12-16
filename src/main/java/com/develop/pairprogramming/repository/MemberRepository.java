@@ -44,20 +44,6 @@ public class MemberRepository {
     }
 
     /**
-     * 이메일과 비밀번호에 해당하는 회원을 찾는다.
-     *
-     * @param email 검색할 회원의 이메일
-     * @param password 검색할 회원의 비밀번호
-     * @return 이메일과 비밀번호에 해당하는 회원 목록
-     */
-    public List<Member> findMemberByEmailAndPassword(String email, String password) {
-        return em.createQuery("select m from Member m where m.email = :email and m.password = :password", Member.class)
-                .setParameter("email", email)
-                .setParameter("password", password)
-                .getResultList();
-    }
-
-    /**
      * 모든 회원을 조회한다.
      * 
      * @return 모든 회원의 객체 리스트

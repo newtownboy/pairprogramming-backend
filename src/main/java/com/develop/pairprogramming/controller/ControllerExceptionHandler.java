@@ -2,6 +2,7 @@ package com.develop.pairprogramming.controller;
 
 import com.develop.pairprogramming.dto.common.ApiResponse;
 import com.develop.pairprogramming.exception.DuplicateEmailException;
+import com.develop.pairprogramming.exception.InvalidPasswordException;
 import com.develop.pairprogramming.exception.NotFoundMemberException;
 import com.develop.pairprogramming.exception.NotValidateTokenException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -16,6 +17,11 @@ public class ControllerExceptionHandler {
 
     @ExceptionHandler(NotFoundMemberException.class)
     public ApiResponse<?> doWhenNotFoundMemberExceptionThrown(NotFoundMemberException e) {
+        return ApiResponse.createError(e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ApiResponse<?> doWhenInvalidPasswordExceptionThrown(InvalidPasswordException e) {
         return ApiResponse.createError(e.getMessage());
     }
 
