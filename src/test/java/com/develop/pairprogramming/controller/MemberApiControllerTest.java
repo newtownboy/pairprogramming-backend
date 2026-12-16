@@ -80,6 +80,50 @@ class MemberApiControllerTest {
         assertThat(response.body()).contains("\"status\":\"ERROR\"").doesNotContain("accessToken");
     }
 
+    @Test
+    void 없는_이메일과_틀린_비밀번호는_같은_메시지로_실패한다() throws Exception {
+        String email = newEmail();
+        post("/api/members/signup", body(email, "password1!", "메시지"));
+
+        HttpResponse<String> wrongPassword = post("/api/members/signin", body(email, "wrong-password", null));
+        HttpResponse<String> unknownEmail = post("/api/members/signin", body(newEmail(), "password1!", null));
+
+        assertThat(wrongPassword.body()).isEqualTo(unknownEmail.body());
+    }
+
+    @Test
+    void 비밀번호가_72바이트를_넘으면_가입되지_않는다() throws Exception {
+        String email = newEmail();
+        String longPassword = "가".repeat(25); // UTF-8 75바이트
+
+        HttpResponse<String> response = post("/api/members/signup", body(email, longPassword, "긴비번"));
+
+        assertThat(response.body()).contains("\"status\":\"ERROR\"").contains("72바이트").doesNotContain("cannot be more than");
+        assertThat(memberRepository.findMemberByEmail(email)).isEmpty();
+    }
+
+    @Test
+    void 비밀번호가_딱_72바이트면_가입하고_로그인할_수_있다() throws Exception {
+        String email = newEmail();
+        String password = "가".repeat(24); // UTF-8 72바이트
+
+        post("/api/members/signup", body(email, password, "경계값"));
+        HttpResponse<String> response = post("/api/members/signin", body(email, password, null));
+
+        assertThat(response.body()).contains("\"status\":\"SUCCESS\"").contains("accessToken");
+    }
+
+    @Test
+    void 로그인에_72바이트를_넘는_비밀번호가_오면_일반_실패로_응답한다() throws Exception {
+        String email = newEmail();
+        post("/api/members/signup", body(email, "password1!", "긴로그인"));
+
+        HttpResponse<String> longPassword = post("/api/members/signin", body(email, "가".repeat(25), null));
+        HttpResponse<String> unknownEmail = post("/api/members/signin", body(newEmail(), "password1!", null));
+
+        assertThat(longPassword.body()).isEqualTo(unknownEmail.body());
+    }
+
     private String newEmail() {
         return UUID.randomUUID() + "@example.com";
     }
