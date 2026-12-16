@@ -10,7 +10,9 @@ public class ProblemTestCase {
     @Id
     @GeneratedValue
     private Long problemTestCaseId;
+    @Column(length = 10000)
     private String input;
+    @Column(length = 10000)
     private String output;
 
     @ManyToOne(fetch = FetchType.LAZY)

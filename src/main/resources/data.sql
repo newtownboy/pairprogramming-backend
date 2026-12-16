@@ -1,29 +1,92 @@
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (1, 'A problem description involving mathematical operations', 'LEVEL1', 'No restrictions', 'Mathematical Operations', 'Input: 5 + 3 * 2, Output: 11');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (2, 'A problem about finding the sum of elements in an array', 'LEVEL1', 'No restrictions', 'Array Sum', 'Input: [1, 2, 3, 4, 5], Output: 15');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (3, 'A problem about checking if a number is prime or not', 'LEVEL2', 'Input should be a positive integer', 'Prime Number Checker', 'Input: 7, Output: true');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (4, 'A problem about calculating the area of a triangle', 'LEVEL1', 'No restrictions', 'Triangle Area Calculator', 'Input: base = 5, height = 8, Output: 20');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (5, 'A problem about reversing a linked list', 'LEVEL3', 'Input list should not be empty', 'Linked List Reversal', 'Input: 1->2->3->4->5, Output: 5->4->3->2->1');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (6, 'A problem about finding the longest word in a sentence', 'LEVEL1', 'No restrictions', 'Longest Word Finder', 'Input: "The quick brown fox", Output: "quick"');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (7, 'A problem about calculating the square root of a number', 'LEVEL2', 'Input should be a non-negative integer', 'Square Root Calculator', 'Input: 16, Output: 4');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (8, 'A problem about finding the median of a list of numbers', 'LEVEL3', 'Input list should not be empty', 'Median Finder', 'Input: [3, 1, 7, 2, 8], Output: 3');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (9, 'A problem about checking if two strings are anagrams', 'LEVEL2', 'No restrictions', 'Anagram Checker', 'Input: "listen", "silent", Output: true');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (10, 'A problem about finding the factorial of a number recursively', 'LEVEL3', 'Input should be a non-negative integer', 'Recursive Factorial Calculator', 'Input: 5, Output: 120');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (11, 'A problem about finding the longest common prefix in an array of strings', 'LEVEL2', 'Input array should not be empty', 'Longest Common Prefix Finder', 'Input: ["flower", "flow", "flight"], Output: "fl"');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (12, 'A problem about checking if a string is a palindrome or not', 'LEVEL1', 'No restrictions', 'Palindrome Checker', 'Input: "racecar", Output: true');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (13, 'A problem about finding the maximum profit from buying and selling stocks', 'LEVEL2', 'Input list should not be empty', 'Stock Profit Calculator', 'Input: [7, 1, 5, 3, 6, 4], Output: 5');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (14, 'A problem about converting a decimal number to binary', 'LEVEL1', 'Input should be a non-negative integer', 'Decimal to Binary Converter', 'Input: 10, Output: 1010');
-INSERT INTO PROBLEM (PROBLEM_ID, DESCRIPTION, PROBLEM_RANK, RESTRICTION, TITLE, INPUT_OUTPUT_EXAMPLE) VALUES (15, 'A problem about counting the number of vowels in a string', 'LEVEL2', 'No restrictions', 'Vowel Counter', 'Input: "hello world", Output: 3');
-
-INSERT INTO PROBLEM_FORMAT (PROBLEM_ID, PROBLEM_STANDARD_FORMAT_ID, LANGUAGE, CODE) VALUES (1, 1, 'JAVA', 'public class Solution {
-   public static String solution(String input) {
- return input;
+INSERT INTO PROBLEM (PROBLEM_ID, TITLE, DESCRIPTION, PROBLEM_RANK, RESTRICTION, INPUT_OUTPUT_EXAMPLE) VALUES (1, '문자열 뒤집기', '문자열 input이 주어집니다. 글자 순서를 거꾸로 뒤집은 문자열을 돌려주세요.', 'LEVEL0', 'input의 길이는 1 이상 1,000 이하입니다.', '"apple" -> "elppa"');
+INSERT INTO PROBLEM (PROBLEM_ID, TITLE, DESCRIPTION, PROBLEM_RANK, RESTRICTION, INPUT_OUTPUT_EXAMPLE) VALUES (2, '숫자의 합', '공백으로 구분된 정수들이 문자열 input으로 주어집니다. 모든 정수의 합을 문자열로 돌려주세요.', 'LEVEL0', '정수는 1개 이상 1,000개 이하이고, 각 정수는 -1,000 이상 1,000 이하입니다.', '"1 2 3 4 5" -> "15"');
+INSERT INTO PROBLEM (PROBLEM_ID, TITLE, DESCRIPTION, PROBLEM_RANK, RESTRICTION, INPUT_OUTPUT_EXAMPLE) VALUES (3, '회문 판별', '문자열 input이 앞에서 읽어도 뒤에서 읽어도 같으면 "true", 아니면 "false"를 돌려주세요. 대소문자는 구분합니다.', 'LEVEL1', 'input은 알파벳 소문자와 대문자로만 이루어져 있고, 길이는 1 이상 1,000 이하입니다.', '"level" -> "true", "hello" -> "false"');
+INSERT INTO PROBLEM (PROBLEM_ID, TITLE, DESCRIPTION, PROBLEM_RANK, RESTRICTION, INPUT_OUTPUT_EXAMPLE) VALUES (4, '소수 판별', '자연수 n이 문자열 input으로 주어집니다. n이 소수이면 "true", 아니면 "false"를 돌려주세요.', 'LEVEL1', 'n은 1 이상 1,000,000,000 이하입니다. 1은 소수가 아닙니다.', '"7" -> "true", "9" -> "false"');
+INSERT INTO PROBLEM (PROBLEM_ID, TITLE, DESCRIPTION, PROBLEM_RANK, RESTRICTION, INPUT_OUTPUT_EXAMPLE) VALUES (5, '괄호 짝 맞추기', '''('', '')'', ''['', '']'', ''{'', ''}''로만 이루어진 문자열 input이 주어집니다. 모든 괄호가 올바르게 열리고 닫히면 "true", 아니면 "false"를 돌려주세요.', 'LEVEL2', 'input의 길이는 1 이상 10,000 이하입니다.', '"([]{})" -> "true", "([)]" -> "false"');
+INSERT INTO PROBLEM (PROBLEM_ID, TITLE, DESCRIPTION, PROBLEM_RANK, RESTRICTION, INPUT_OUTPUT_EXAMPLE) VALUES (6, '연속 부분 수열의 최대 합', '공백으로 구분된 정수 수열이 문자열 input으로 주어집니다. 연속한 원소를 하나 이상 골라 더했을 때 나올 수 있는 가장 큰 합을 문자열로 돌려주세요.', 'LEVEL2', '정수는 1개 이상 5,000개 이하이고, 각 정수는 -10,000 이상 10,000 이하입니다.', '"3 -4 5 -1 2 -6 4" -> "6" (5 -1 2)');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (1, 1, 'JAVA', 'public class Solution {
+    public static String solution(String input) {
+        String answer = "";
+        return answer;
     }
 }');
-INSERT INTO PROBLEM_FORMAT (PROBLEM_ID, PROBLEM_STANDARD_FORMAT_ID, LANGUAGE, CODE) VALUES (1, 2, 'PYTHON', 'def solution(input):
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (2, 1, 'PYTHON', 'def solution(input):
     answer = ""
     return answer');
-
-INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, INPUT, OUTPUT, PROBLEM_ID) VALUES (1, 'apple', 'elppa', 1);
-INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, INPUT, OUTPUT, PROBLEM_ID) VALUES (2, 'banana', 'ananab', 1);
-INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, INPUT, OUTPUT, PROBLEM_ID) VALUES (3, 'hello', 'olleh', 1);
-
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (3, 2, 'JAVA', 'public class Solution {
+    public static String solution(String input) {
+        String answer = "";
+        return answer;
+    }
+}');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (4, 2, 'PYTHON', 'def solution(input):
+    answer = ""
+    return answer');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (5, 3, 'JAVA', 'public class Solution {
+    public static String solution(String input) {
+        String answer = "";
+        return answer;
+    }
+}');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (6, 3, 'PYTHON', 'def solution(input):
+    answer = ""
+    return answer');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (7, 4, 'JAVA', 'public class Solution {
+    public static String solution(String input) {
+        String answer = "";
+        return answer;
+    }
+}');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (8, 4, 'PYTHON', 'def solution(input):
+    answer = ""
+    return answer');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (9, 5, 'JAVA', 'public class Solution {
+    public static String solution(String input) {
+        String answer = "";
+        return answer;
+    }
+}');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (10, 5, 'PYTHON', 'def solution(input):
+    answer = ""
+    return answer');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (11, 6, 'JAVA', 'public class Solution {
+    public static String solution(String input) {
+        String answer = "";
+        return answer;
+    }
+}');
+INSERT INTO PROBLEM_FORMAT (PROBLEM_STANDARD_FORMAT_ID, PROBLEM_ID, LANGUAGE, CODE) VALUES (12, 6, 'PYTHON', 'def solution(input):
+    answer = ""
+    return answer');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (1, 1, 'apple', 'elppa');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (2, 1, 'banana', 'ananab');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (3, 1, 'a', 'a');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (4, 1, 'racecar', 'racecar');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (5, 1, 'Hello World', 'dlroW olleH');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (6, 2, '1 2 3 4 5', '15');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (7, 2, '10', '10');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (8, 2, '-3 3', '0');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (9, 2, '-1 -2 -3', '-6');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (10, 2, '1000 1000 1000', '3000');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (11, 3, 'level', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (12, 3, 'hello', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (13, 3, 'a', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (14, 3, 'abba', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (15, 3, 'Abba', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (16, 4, '7', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (17, 4, '9', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (18, 4, '1', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (19, 4, '2', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (20, 4, '999999937', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (21, 4, '1000000000', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (22, 5, '()', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (23, 5, '([]{})', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (24, 5, '([)]', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (25, 5, '(((', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (26, 5, '}{', 'false');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (27, 5, '{[()()]}', 'true');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (28, 6, '3 -4 5 -1 2 -6 4', '6');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (29, 6, '5', '5');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (30, 6, '-3 -1 -2', '-1');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (31, 6, '1 2 3', '6');
+INSERT INTO PROBLEM_TEST_CASE (PROBLEM_TEST_CASE_ID, PROBLEM_ID, INPUT, OUTPUT) VALUES (32, 6, '2 -1 2 -1 2', '4');
