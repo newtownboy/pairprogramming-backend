@@ -10,6 +10,7 @@ public class ProblemFormat {
     @Id
     @GeneratedValue
     private Long problemStandardFormatId;
+    @Column(length = 65536)
     private String code;
     @Enumerated(EnumType.STRING)
     private ProblemLanguage language;

@@ -3,8 +3,8 @@ package com.develop.pairprogramming.controller;
 import com.develop.pairprogramming.dto.common.ApiResponse;
 import com.develop.pairprogramming.dto.request.ProblemAnswerRequestDTO;
 import com.develop.pairprogramming.dto.response.*;
-import com.develop.pairprogramming.exception.FileDeleteException;
-import com.develop.pairprogramming.exception.FolderDeleteException;
+
+
 import com.develop.pairprogramming.model.*;
 import com.develop.pairprogramming.service.MemberService;
 import com.develop.pairprogramming.service.ProblemService;
@@ -191,11 +191,9 @@ public class ProblemApiController {
      *
      * @param requestDTO 문제 답변 정보가 담긴 DTO
      * @return 컴파일 결과를 담은 응답
-     * @throws FileDeleteException 파일 삭제 예외
-     * @throws FolderDeleteException 폴더 삭제 예외
      */
     @PostMapping("/compile")
-    public ApiResponse<?> compileProblem(@RequestBody ProblemAnswerRequestDTO requestDTO, HttpServletRequest request) throws FileDeleteException, FolderDeleteException {
+    public ApiResponse<?> compileProblem(@RequestBody ProblemAnswerRequestDTO requestDTO, HttpServletRequest request) {
         Problem foundProblem = problemService.findProblemById(requestDTO.getProblemId());
         Member foundMember = memberService.findMemberById((Long) request.getAttribute("memberId"));
 

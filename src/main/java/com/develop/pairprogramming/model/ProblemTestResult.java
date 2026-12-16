@@ -5,7 +5,7 @@ import lombok.Getter;
 
 @Getter
 public class ProblemTestResult {
-    private Long ProblemTestCaseNo;
+    private Long problemTestCaseNo;
     private String input;
     private String expectedOutput;
     private String actualOutput;
@@ -18,7 +18,7 @@ public class ProblemTestResult {
 
     @Builder
     public ProblemTestResult(Long problemTestCaseNo, String input, String expectedOutput, String actualOutput, String message, String status) {
-        ProblemTestCaseNo = problemTestCaseNo;
+        this.problemTestCaseNo = problemTestCaseNo;
         this.input = input;
         this.expectedOutput = expectedOutput;
         this.actualOutput = actualOutput;

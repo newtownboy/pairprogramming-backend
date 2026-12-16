@@ -1,8 +1,11 @@
+server:
+  # 이 PC에서만 접속할 수 있게 루프백에만 연다
+  address: 127.0.0.1
 spring:
+  # H2 콘솔은 앱 DB로 서버에서 Java 코드를 실행할 수 있어서 켜지 않는다
   h2:
     console:
-      enabled: true
-      path: /h2-console
+      enabled: false
   datasource:
     url: jdbc:h2:mem:pairprogramming;NON_KEYWORDS=USER
     username: sa
@@ -21,4 +24,4 @@ spring:
 logging.level:
   org.hibernate.SQL: debug
 jwt:
-  secret_key: c2VjcmV0LWtleXNlY3JldC1rZXlzZWNyZXQta2V5c2VjcmV0LWtleXNlY3JldC1rZXlzZWNyZXQta2V5c2VjcmV0LWtleQ==
+  secret_key: ${JWT_SECRET_KEY:}
