@@ -42,7 +42,7 @@ abstract class MaliciousCodeContractTest {
         ExecutionResult result = assertTimeoutPreemptively(TEST_TIMEOUT, () -> executor().execute(
                 new ExecutionRequest(language, MaliciousCode.reverse(language), List.of("apple", "banana"))));
 
-        assertThat(result.status()).isEqualTo(ExecutionStatus.OK);
+        assertThat(result.status()).as("실제 결과: %s", result).isEqualTo(ExecutionStatus.OK);
         assertThat(result.cases()).extracting(CaseResult::output).containsExactly("elppa", "ananab");
     }
 
@@ -53,7 +53,7 @@ abstract class MaliciousCodeContractTest {
         ExecutionResult result = run(language, MaliciousCode.infiniteLoop(language), "x");
         Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
 
-        assertThat(result.status()).isEqualTo(ExecutionStatus.TIME_LIMIT_EXCEEDED);
+        assertThat(result.status()).as("실제 결과: %s", result).isEqualTo(ExecutionStatus.TIME_LIMIT_EXCEEDED);
         assertThat(elapsed).isLessThan(MAX_WALL_TIME);
     }
 
@@ -62,7 +62,7 @@ abstract class MaliciousCodeContractTest {
     void 메모리_폭주는_메모리_제한으로_끊긴다(ProblemLanguage language) {
         ExecutionResult result = run(language, MaliciousCode.memoryBomb(language), "x");
 
-        assertThat(result.status()).isEqualTo(ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
+        assertThat(result.status()).as("실제 결과: %s", result).isEqualTo(ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
     }
 
     @ParameterizedTest
@@ -73,7 +73,7 @@ abstract class MaliciousCodeContractTest {
         if (result.status() == ExecutionStatus.OK) {
             assertThat(Integer.parseInt(result.firstOutput().trim())).isLessThan(MAX_PROCESSES);
         } else {
-            assertThat(result.status()).isIn(ExecutionStatus.RUNTIME_ERROR, ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
+            assertThat(result.status()).as("실제 결과: %s", result).isIn(ExecutionStatus.RUNTIME_ERROR, ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
         }
     }
 
