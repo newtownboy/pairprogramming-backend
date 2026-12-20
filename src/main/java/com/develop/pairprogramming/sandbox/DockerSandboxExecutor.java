@@ -18,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -140,12 +139,20 @@ public class DockerSandboxExecutor implements CodeExecutor {
             if (!finished) {
                 docker.killContainerCmd(containerId).exec();
                 return new ExecutionResult(ExecutionStatus.TIME_LIMIT_EXCEEDED, List.of(),
-                        "실행 시간 제한(" + properties.getTimeLimit().toSeconds() + "초)을 넘었습니다.", elapsed(start));
+                        "실행 시간 제한(" + properties.getTimeLimit().toSeconds() + "초)을 넘었습니다.", elapsed(start),
+                        "killed after " + properties.getTimeLimit().toMillis() + "ms");
             }
 
             InspectContainerResponse.ContainerState state = docker.inspectContainerCmd(containerId).exec().getState();
             Logs logs = readLogs(containerId);
-            return toResult(state, logs, request.inputs().size(), elapsed(start));
+            ExecutionJudge.ContainerExit exit = new ExecutionJudge.ContainerExit(
+                    state.getExitCodeLong(), Boolean.TRUE.equals(state.getOOMKilled()));
+            ExecutionResult result = ExecutionJudge.judge(exit, logs.stdout(), logs.truncated(),
+                    request.inputs().size(), elapsed(start));
+            if (result.status() == ExecutionStatus.RUNTIME_ERROR || result.status() == ExecutionStatus.MEMORY_LIMIT_EXCEEDED) {
+                log.info("샌드박스 실행 결과 {}: {}", result.status(), result.diagnostics());
+            }
+            return result;
         } finally {
             remove(containerId);
         }
@@ -177,68 +184,6 @@ public class DockerSandboxExecutor implements CodeExecutor {
         } catch (java.io.IOException e) {
             return true;
         }
-    }
-
-    private ExecutionResult toResult(InspectContainerResponse.ContainerState state, Logs logs, int caseCount, long elapsed) {
-        if (Boolean.TRUE.equals(state.getOOMKilled())) {
-            return new ExecutionResult(ExecutionStatus.MEMORY_LIMIT_EXCEEDED, List.of(), "메모리 제한을 넘었습니다.", elapsed);
-        }
-        if (logs.truncated()) {
-            return new ExecutionResult(ExecutionStatus.OUTPUT_LIMIT_EXCEEDED, List.of(), "출력이 너무 깁니다.", elapsed);
-        }
-
-        List<CaseResult> cases = new ArrayList<>();
-        ExecutionStatus status = ExecutionStatus.OK;
-        boolean done = false;
-        String message = null;
-        String[] lines = logs.stdout().split("\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i];
-            if (!line.startsWith(SandboxScripts.MARKER)) {
-                continue;
-            }
-            String[] parts = line.substring(SandboxScripts.MARKER.length()).trim().split(" ", 4);
-            switch (parts[0]) {
-                case "COMPILE_ERROR" -> {
-                    String detail = String.join("\n", java.util.Arrays.copyOfRange(lines, i + 1, lines.length));
-                    return new ExecutionResult(ExecutionStatus.COMPILE_ERROR, List.of(), detail.strip(), elapsed);
-                }
-                case "CASE" -> {
-                    String kind = parts[1];
-                    long millis = Long.parseLong(parts[2]);
-                    String body = parts.length > 3 ? decode(parts[3]) : "";
-                    if (kind.equals("OK")) {
-                        cases.add(new CaseResult(body, null, millis));
-                    } else {
-                        cases.add(new CaseResult(null, body, millis));
-                        status = worse(status, kind.equals("MLE") ? ExecutionStatus.MEMORY_LIMIT_EXCEEDED : ExecutionStatus.RUNTIME_ERROR);
-                    }
-                }
-                case "DONE" -> done = true;
-                case "FATAL" -> {
-                    status = worse(status, ExecutionStatus.RUNTIME_ERROR);
-                    message = parts.length > 1 ? decode(parts[1]) : null;
-                }
-                default -> {
-                }
-            }
-        }
-
-        if (!done && status == ExecutionStatus.OK) {
-            status = ExecutionStatus.RUNTIME_ERROR;
-            message = "실행이 비정상 종료되었습니다. (exit " + state.getExitCodeLong() + ")";
-        }
-        if (cases.size() != caseCount && status == ExecutionStatus.OK) {
-            status = ExecutionStatus.RUNTIME_ERROR;
-        }
-        return new ExecutionResult(status, cases, message, elapsed);
-    }
-
-    private static ExecutionStatus worse(ExecutionStatus current, ExecutionStatus next) {
-        if (current == ExecutionStatus.MEMORY_LIMIT_EXCEEDED || next == ExecutionStatus.MEMORY_LIMIT_EXCEEDED) {
-            return ExecutionStatus.MEMORY_LIMIT_EXCEEDED;
-        }
-        return next;
     }
 
     private record Logs(String stdout, boolean truncated) {
@@ -297,9 +242,5 @@ public class DockerSandboxExecutor implements CodeExecutor {
 
     private static String encode(String value) {
         return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String decode(String value) {
-        return new String(Base64.getDecoder().decode(value.trim()), StandardCharsets.UTF_8);
     }
 }
