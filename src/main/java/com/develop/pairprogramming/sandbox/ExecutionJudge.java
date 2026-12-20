@@ -35,7 +35,8 @@ final class ExecutionJudge {
     }
 
     private static Verdict verdict(ContainerExit exit, String stdout, boolean truncated, int caseCount) {
-        if (exit.oomKilled()) {
+        // Docker의 OOMKilled는 PID 1이 OOM kill될 때 가끔 빠진다. 컨테이너 안 셸이 남긴 cgroup 기록도 같이 본다.
+        if (exit.oomKilled() || hasOomMarker(stdout)) {
             return new Verdict(ExecutionStatus.MEMORY_LIMIT_EXCEEDED, List.of(), "메모리 제한을 넘었습니다.", false);
         }
         if (truncated) {
@@ -87,6 +88,10 @@ final class ExecutionJudge {
             status = ExecutionStatus.RUNTIME_ERROR;
         }
         return new Verdict(status, cases, message, done);
+    }
+
+    private static boolean hasOomMarker(String stdout) {
+        return stdout.lines().anyMatch(line -> line.equals(SandboxScripts.OOM_MARKER));
     }
 
     private static ExecutionStatus worse(ExecutionStatus current, ExecutionStatus next) {

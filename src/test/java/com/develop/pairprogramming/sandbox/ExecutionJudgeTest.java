@@ -32,6 +32,24 @@ class ExecutionJudgeTest {
     }
 
     @Test
+    void Docker가_OOM을_놓쳐도_cgroup의_oom_kill이_있으면_메모리_초과다() {
+        // CI 러너에서 PID 1이 OOM kill되면 OOMKilled=false, 종료 코드 137, 러너 출력 없음으로 오는 경우가 있다.
+        String stdout = "@@PP OOM\n";
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(137L, false), stdout, false, 1, 10);
+
+        assertThat(result.status()).isEqualTo(ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
+        assertThat(result.message()).isEqualTo("메모리 제한을 넘었습니다.");
+    }
+
+    @Test
+    void OOM_흔적_없이_SIGKILL로_끝나면_메모리_초과로_보지_않는다() {
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(137L, false), "", false, 1, 10);
+
+        assertThat(result.status()).isEqualTo(ExecutionStatus.RUNTIME_ERROR);
+    }
+
+    @Test
     void 파이썬_MemoryError는_메모리_초과다() {
         String stdout = caseLine("MLE", "MemoryError") + "@@PP DONE\n";
 
