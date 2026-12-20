@@ -31,7 +31,7 @@ class MemoryBombRepeatTest {
         docker.close();
     }
 
-    @RepeatedTest(60)
+    @RepeatedTest(200)
     void python() {
         ExecutionResult result = executor.execute(new ExecutionRequest(ProblemLanguage.PYTHON,
                 MaliciousCode.memoryBomb(ProblemLanguage.PYTHON), List.of("x")));
