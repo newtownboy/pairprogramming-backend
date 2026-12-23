@@ -5,6 +5,7 @@ import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.command.InspectContainerResponse;
 import com.github.dockerjava.api.command.WaitContainerResultCallback;
+import com.github.dockerjava.api.exception.ConflictException;
 import com.github.dockerjava.api.exception.DockerClientException;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Capability;
@@ -137,10 +138,10 @@ public class DockerSandboxExecutor implements CodeExecutor {
             docker.startContainerCmd(containerId).exec();
             boolean finished = waitFor(containerId);
             if (!finished) {
-                docker.killContainerCmd(containerId).exec();
+                boolean killed = kill(containerId);
                 return ExecutionJudge.timedOut(readLogs(containerId).stdout(), request.inputs().size(),
                         "실행 시간 제한(" + properties.getTimeLimit().toSeconds() + "초)을 넘었습니다.", elapsed(start),
-                        "killed after " + properties.getTimeLimit().toMillis() + "ms");
+                        (killed ? "killed after " : "already stopped when killed after ") + properties.getTimeLimit().toMillis() + "ms");
             }
 
             InspectContainerResponse.ContainerState state = docker.inspectContainerCmd(containerId).exec().getState();
@@ -183,6 +184,21 @@ public class DockerSandboxExecutor implements CodeExecutor {
             return false;
         } catch (java.io.IOException e) {
             return true;
+        }
+    }
+
+    /**
+     * 제한 시간이 지난 뒤 kill 요청이 닿기 전에 컨테이너가 스스로 끝나면 Docker가 409를 준다.
+     * 멈추려던 컨테이너가 이미 멈춘 것이라 오류로 보지 않는다. 제한 시간은 넘겼으므로 판정은 그대로 시간 초과다.
+     *
+     * @return 직접 멈췄으면 true, 이미 멈춰 있었으면 false
+     */
+    private boolean kill(String containerId) {
+        try {
+            docker.killContainerCmd(containerId).exec();
+            return true;
+        } catch (ConflictException e) {
+            return false;
         }
     }
 
