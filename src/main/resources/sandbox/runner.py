@@ -23,10 +23,11 @@ def main():
         source = f.read()
     namespace = {'__name__': 'solution'}
     try:
-        exec(compile(source, 'solution.py', 'exec'), namespace)
+        code = compile(source, 'solution.py', 'exec')
     except SyntaxError as e:
         out.write('@@PP COMPILE_ERROR\n' + str(e) + '\n')
         return
+    exec(code, namespace)
     solution = namespace.get('solution')
     if not callable(solution):
         out.write('@@PP FATAL ' + encode('solution 함수가 없습니다') + '\n')
