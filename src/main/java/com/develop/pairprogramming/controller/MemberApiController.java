@@ -40,7 +40,7 @@ public class MemberApiController {
      * @return 중복 여부 확인 결과를 담은 응답
      */
     @PostMapping("/validation")
-    public ApiResponse<?> validateEmailDuplicate(@RequestBody MemberRequestDTO memberRequestDTO) {
+    public ApiResponse<Void> validateEmailDuplicate(@RequestBody MemberRequestDTO memberRequestDTO) {
         memberService.validateEmailDuplicate(memberRequestDTO.getEmail());
 
         return ApiResponse.createSuccessWithNoContent();
@@ -67,7 +67,7 @@ public class MemberApiController {
      * @return 회원 로그아웃 처리 결과를 담은 응답
      */
     @PostMapping("/signout")
-    public ApiResponse<?> signout(HttpServletRequest request) {
+    public ApiResponse<Void> signout(HttpServletRequest request) {
         HttpSession httpSession = request.getSession();
         httpSession.invalidate();
 
@@ -80,7 +80,7 @@ public class MemberApiController {
      * @return 토큰 유효성 확인 결과를 담은 응답
      */
     @GetMapping("/token")
-    public ApiResponse<?> checkTokenValidity() {
+    public ApiResponse<Void> checkTokenValidity() {
         return ApiResponse.createSuccessWithNoContent();
     }
 }
