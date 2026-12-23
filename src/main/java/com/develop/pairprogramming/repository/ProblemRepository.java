@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
@@ -169,25 +168,17 @@ public class ProblemRepository {
                 .getResultList();
     }
 
-    public List<ProblemAnswer> findProblemAnswerByProblemAndLanguageAndUuid(Problem problem, ProblemLanguage language, UUID uuid) {
-        return em.createQuery("select p from ProblemAnswer p where p.problem = :problem and p.language = :language and p.uuid = :uuid", ProblemAnswer.class)
-                .setParameter("problem", problem)
-                .setParameter("language", language)
-                .setParameter("uuid", uuid)
-                .getResultList();
-    }
-
-    public List<ProblemAnswerSubmit> findAllProblemAnswerSubmitsByProblemAndMember(Long problemId, UUID uuid) {
-        return em.createQuery("select p from ProblemAnswerSubmit p where p.problemId = :problemId and p.uuid = :uuid", ProblemAnswerSubmit.class)
+    /**
+     * 회원이 문제에 제출한 기록을 최신순으로 조회한다.
+     *
+     * @param problemId 문제 id
+     * @param memberId 회원 id
+     * @return 최신순 제출 기록 리스트
+     */
+    public List<ProblemAnswerSubmit> findAllProblemAnswerSubmits(Long problemId, Long memberId) {
+        return em.createQuery("select p from ProblemAnswerSubmit p where p.problemId = :problemId and p.problemAnswer.member.memberId = :memberId order by p.submitDate desc, p.problemAnswerSubmitId desc", ProblemAnswerSubmit.class)
                 .setParameter("problemId", problemId)
-                .setParameter("uuid", uuid)
-                .getResultList();
-    }
-
-    public List<ProblemAnswerSubmit> findAllProblemAnswerSubmitsByProblemAndUuid(Problem problem, UUID uuid) {
-        return em.createQuery("select p from ProblemAnswerSubmit p where p.problem = :problem and p.uuid = :uuid", ProblemAnswerSubmit.class)
-                .setParameter("problem", problem)
-                .setParameter("uuid", uuid)
+                .setParameter("memberId", memberId)
                 .getResultList();
     }
 

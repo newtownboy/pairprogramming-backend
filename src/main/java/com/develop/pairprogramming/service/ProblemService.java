@@ -2,6 +2,7 @@ package com.develop.pairprogramming.service;
 
 import com.develop.pairprogramming.exception.CodeExecutionException;
 import com.develop.pairprogramming.exception.CompileErrorException;
+import com.develop.pairprogramming.exception.NotFoundMemberException;
 import com.develop.pairprogramming.model.*;
 import com.develop.pairprogramming.repository.MemberRepository;
 import com.develop.pairprogramming.repository.ProblemRepository;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -139,41 +139,57 @@ public class ProblemService {
     @Transactional
     public void initProblemAnswer(Problem problem, ProblemLanguage language, Member member) {
         ProblemFormat problemFormat = problemRepository.findProblemFormatByProblemAndLanguage(problem, language);
-        ProblemAnswer initProblemAnswer = ProblemAnswer.builder()
+        createProblemAnswer(problem, member, language, problemFormat.getCode());
+    }
+
+    /**
+     * 회원의 답안을 저장한다. 저장된 답안이 없으면 새로 만든다.
+     */
+    @Transactional
+    public void saveProblemAnswer(Problem problem, Member member, ProblemAnswer problemAnswer) {
+        validateAnswer(problem, member, problemAnswer);
+        saveCode(problem, member, problemAnswer);
+    }
+
+    private ProblemAnswer saveCode(Problem problem, Member member, ProblemAnswer problemAnswer) {
+        List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, problemAnswer.getLanguage(), member);
+        if (foundProblemAnswers.isEmpty()) {
+            return createProblemAnswer(problem, member, problemAnswer.getLanguage(), problemAnswer.getCode());
+        }
+
+        ProblemAnswer foundProblemAnswer = foundProblemAnswers.get(0);
+        foundProblemAnswer.modifyCode(problemAnswer.getCode());
+        return foundProblemAnswer;
+    }
+
+    private ProblemAnswer createProblemAnswer(Problem problem, Member member, ProblemLanguage language, String code) {
+        ProblemAnswer newProblemAnswer = ProblemAnswer.builder()
                 .language(language)
-                .code(problemFormat.getCode())
+                .code(code)
                 .uuid(member.getUuid())
                 .member(member)
                 .problem(problem)
                 .build();
 
-        problemRepository.saveProblemAnswer(initProblemAnswer);
+        problemRepository.saveProblemAnswer(newProblemAnswer);
+        return newProblemAnswer;
     }
 
-    @Transactional
-    public void modifyProblemAnswer(Problem problem, Member member, ProblemAnswer problemAnswer) {
-        List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, problemAnswer.getLanguage(), member);
-        if (!foundProblemAnswers.isEmpty()) {
-            ProblemAnswer foundProblemAnswer = foundProblemAnswers.get(0);
-            foundProblemAnswer.modifyCode(problemAnswer.getCode());
+    // 문제, 회원, 언어로 답안을 찾기 때문에 하나라도 없으면 저장해도 다시 찾을 수 없다
+    private static void validateAnswer(Problem problem, Member member, ProblemAnswer problemAnswer) {
+        if (problem == null) {
+            throw new IllegalArgumentException("문제를 찾을 수 없습니다.");
         }
-    }
-
-    @Transactional
-    public void modifyProblemAnswerByUuid(Problem problem, UUID uuid, ProblemAnswer problemAnswer) {
-        List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndUuid(problem, problemAnswer.getLanguage(), uuid);
-        if (!foundProblemAnswers.isEmpty()) {
-            ProblemAnswer foundProblemAnswer = foundProblemAnswers.get(0);
-            foundProblemAnswer.modifyCode(problemAnswer.getCode());
+        if (member == null) {
+            throw new NotFoundMemberException("회원을 찾을 수 없습니다.");
+        }
+        if (problemAnswer.getLanguage() == null) {
+            throw new IllegalArgumentException("언어를 선택해 주세요.");
         }
     }
 
     public List<ProblemAnswer> findProblemAnswerByProblemAndLanguageAndMember(Problem problem, ProblemLanguage language, Member member) {
         return problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, language, member);
-    }
-
-    public List<ProblemAnswer> findProblemAnswerByProblemAndLanguageAndUuid(Problem problem, ProblemLanguage language, UUID uuid) {
-        return problemRepository.findProblemAnswerByProblemAndLanguageAndUuid(problem, language, uuid);
     }
 
     /**
@@ -197,12 +213,11 @@ public class ProblemService {
         return problemRepository.findAllProblemAnswersByProblemAndMember(problem, member);
     }
 
-    public List<ProblemAnswerSubmit> findAllProblemAnswerSubmitsByProblemIdAndUuid(Long problemId, UUID uuid) {
-        return problemRepository.findAllProblemAnswerSubmitsByProblemAndMember(problemId, uuid);
-    }
-
-    public List<ProblemAnswerSubmit> findAllProblemAnswerSubmitsByProblemAndUuid(Problem problem, UUID uuid) {
-        return problemRepository.findAllProblemAnswerSubmitsByProblemAndUuid(problem, uuid);
+    /**
+     * 회원이 문제에 제출한 기록을 최신순으로 조회한다.
+     */
+    public List<ProblemAnswerSubmit> findAllProblemAnswerSubmits(Long problemId, Long memberId) {
+        return problemRepository.findAllProblemAnswerSubmits(problemId, memberId);
     }
 
     /**
@@ -211,6 +226,8 @@ public class ProblemService {
      */
     @Transactional
     public JudgeResult compile(ProblemAnswer problemAnswer, Problem problem, Member member) {
+        validateAnswer(problem, member, problemAnswer);
+
         List<ProblemTestCase> testCases = problemRepository.findAllProblemTestCasesByProblem(problem);
         ExecutionResult executionResult = codeExecutor.execute(new ExecutionRequest(
                 problemAnswer.getLanguage(),
@@ -228,23 +245,16 @@ public class ProblemService {
         List<ProblemTestResult> problemTestResults = grade(testCases, executionResult);
         JudgeFeedback feedback = feedback(problem, problemAnswer, testCases, executionResult);
 
-        List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, problemAnswer.getLanguage(), member);
-        if (!foundProblemAnswers.isEmpty()) {
-            ProblemAnswer foundProblemAnswer = foundProblemAnswers.get(0);
-            foundProblemAnswer.modifyCode(problemAnswer.getCode());
-
-            ProblemAnswerSubmit problemAnswerSubmit = ProblemAnswerSubmit.builder()
-                    .code(foundProblemAnswer.getCode())
-                    .language(foundProblemAnswer.getLanguage())
-                    .uuid(foundProblemAnswer.getUuid())
-                    .status(feedback.status() == JudgeStatus.ACCEPTED ? ProblemStatus.SUCCESS : ProblemStatus.FAIL)
-                    .submitDate(new Timestamp(System.currentTimeMillis()))
-                    .problemId(problem.getProblemId())
-                    .problemAnswer(foundProblemAnswer)
-                    .build();
-
-            problemRepository.saveProblemAnswerSubmit(problemAnswerSubmit);
-        }
+        ProblemAnswer savedProblemAnswer = saveCode(problem, member, problemAnswer);
+        problemRepository.saveProblemAnswerSubmit(ProblemAnswerSubmit.builder()
+                .code(savedProblemAnswer.getCode())
+                .language(savedProblemAnswer.getLanguage())
+                .uuid(savedProblemAnswer.getUuid())
+                .status(feedback.status() == JudgeStatus.ACCEPTED ? ProblemStatus.SUCCESS : ProblemStatus.FAIL)
+                .submitDate(new Timestamp(System.currentTimeMillis()))
+                .problemId(problem.getProblemId())
+                .problemAnswer(savedProblemAnswer)
+                .build());
 
         return new JudgeResult(problemTestResults, feedback);
     }

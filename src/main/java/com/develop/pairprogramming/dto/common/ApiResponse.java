@@ -38,8 +38,8 @@ public class ApiResponse<T> {
                 .build();
     }
 
-    public static ApiResponse<?> createSuccessWithNoContent() {
-        return ApiResponse.builder()
+    public static ApiResponse<Void> createSuccessWithNoContent() {
+        return ApiResponse.<Void>builder()
                 .status(SUCCESS_STATUS)
                 .build();
     }

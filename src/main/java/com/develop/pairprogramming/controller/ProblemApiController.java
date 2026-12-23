@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 @RequestMapping("/api/problems")
 @RequiredArgsConstructor
@@ -113,22 +112,6 @@ public class ProblemApiController {
         return ApiResponse.createSuccess(ProblemAnswerResponseDTO.of(problemAnswers.get(0)));
     }
 
-    @GetMapping("/format/{uuid}")
-    public ApiResponse<?> getProblemFormatByUuid(
-            @RequestParam(name = "problemId") Long problemId,
-            @RequestParam(name = "language") ProblemLanguage language,
-            @PathVariable(name = "uuid") String uuid) {
-        Problem foundProblem = problemService.findProblemById(problemId);
-
-        List<ProblemAnswer> foundProblemAnswers = problemService.findProblemAnswerByProblemAndLanguageAndUuid(foundProblem, language, UUID.fromString(uuid));
-        if (foundProblemAnswers.isEmpty()) {
-            ProblemFormat foundProblemFormat = problemService.findProblemFormatByProblemAndLanguage(foundProblem, language);
-            return ApiResponse.createSuccess(foundProblemFormat);
-        } else {
-            return ApiResponse.createSuccess(ProblemAnswerResponseDTO.of(foundProblemAnswers.get(0)));
-        }
-    }
-
     @GetMapping("/format/clear")
     public ApiResponse<ProblemFormatResponseDTO> clearProblemFormat(
             @RequestParam(name = "problemId") Long problemId,
@@ -140,50 +123,30 @@ public class ProblemApiController {
     }
 
     @PostMapping("/answer")
-    public ApiResponse<?> postProblemAnswer(
+    public ApiResponse<Void> postProblemAnswer(
             @RequestBody ProblemAnswerRequestDTO requestDTO,
             HttpServletRequest request) {
         Problem foundProblem = problemService.findProblemById(requestDTO.getProblemId());
         Member foundMember = memberService.findMemberById((Long) request.getAttribute("memberId"));
 
-        problemService.modifyProblemAnswer(foundProblem, foundMember, ProblemAnswer.of(requestDTO));
-        return ApiResponse.createSuccessWithNoContent();
-    }
-
-    @PostMapping("/answer/{uuid}")
-    public ApiResponse<?> postProblemAnswerByUuid(
-            @RequestBody ProblemAnswerRequestDTO requestDTO,
-            @PathVariable(name = "uuid") String uuid) {
-        Problem foundProblem = problemService.findProblemById(requestDTO.getProblemId());
-
-        problemService.modifyProblemAnswerByUuid(foundProblem, UUID.fromString(uuid), ProblemAnswer.of(requestDTO));
+        problemService.saveProblemAnswer(foundProblem, foundMember, ProblemAnswer.of(requestDTO));
         return ApiResponse.createSuccessWithNoContent();
     }
 
     /**
-     * 문제의 제출 목록을 가져온다.
+     * 로그인한 회원의 제출 목록을 최신순으로 가져온다.
+     * 화면이 보내는 uuid 파라미터는 쓰지 않는다. 누구의 기록인지는 토큰으로만 정한다.
      *
      * @param problemId 문제 식별자
      * @param request HTTP 요청 객체
      * @return 문제에 대한 제출 목록을 담은 응답
      */
     @GetMapping("/answer/submit")
-    public ApiResponse<?> getProblemAnswerSubmits(
+    public ApiResponse<List<ProblemAnswerSubmitResponseDTO>> getProblemAnswerSubmits(
             @RequestParam(name = "problemId") Long problemId,
-            @RequestParam(name = "uuid") String uuid) {
-
-        List<ProblemAnswerSubmit> problemAnswerSubmits = problemService.findAllProblemAnswerSubmitsByProblemIdAndUuid(problemId, UUID.fromString(uuid));
-        return ApiResponse.createSuccess(problemAnswerSubmits);
-    }
-
-    @GetMapping("/answer/submit/{uuid}")
-    public ApiResponse<?> getProblemAnswerSubmitsByUuid(
-            @RequestParam(name = "problemId") Long problemId,
-            @PathVariable(name = "uuid") String uuid) {
-        Problem foundProblem = problemService.findProblemById(problemId);
-
-        List<ProblemAnswerSubmit> problemAnswerSubmits = problemService.findAllProblemAnswerSubmitsByProblemAndUuid(foundProblem, UUID.fromString(uuid));
-        return ApiResponse.createSuccess(problemAnswerSubmits);
+            HttpServletRequest request) {
+        List<ProblemAnswerSubmit> problemAnswerSubmits = problemService.findAllProblemAnswerSubmits(problemId, (Long) request.getAttribute("memberId"));
+        return ApiResponse.createSuccess(ProblemAnswerSubmitResponseDTO.listOf(problemAnswerSubmits));
     }
 
     /**
