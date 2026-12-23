@@ -50,8 +50,8 @@ final class SandboxScripts {
                     && printf '%s' "$PP_RUNNER" | base64 -d > src/PpRunner.java \
                     && unset PP_CODE PP_RUNNER \
                     || exit 2
-                    if ! javac -J-Xmx128m -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 -J-XX:-UsePerfData \
-                        -encoding UTF-8 -nowarn -d out src/Solution.java src/PpRunner.java > compile.txt 2>&1; then
+                    if ! (cd src && javac -J-Xmx128m -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 -J-XX:-UsePerfData \
+                        -encoding UTF-8 -nowarn -d ../out Solution.java PpRunner.java) > compile.txt 2>&1; then
                         echo '@@PP COMPILE_ERROR'
                         head -c 8000 compile.txt
                         exit 0

@@ -1,6 +1,8 @@
 package com.develop.pairprogramming.controller;
 
 import com.develop.pairprogramming.dto.common.ApiResponse;
+import com.develop.pairprogramming.dto.response.ProblemCompileResponseDTO;
+import com.develop.pairprogramming.exception.CompileErrorException;
 import com.develop.pairprogramming.exception.DuplicateEmailException;
 import com.develop.pairprogramming.exception.InvalidPasswordException;
 import com.develop.pairprogramming.exception.NotFoundMemberException;
@@ -28,6 +30,11 @@ public class ControllerExceptionHandler {
     @ExceptionHandler(NotValidateTokenException.class)
     public ApiResponse<?> doWhenNotValidateTokenExceptionThrown(NotValidateTokenException e) {
         return ApiResponse.createError(e.getMessage());
+    }
+
+    @ExceptionHandler(CompileErrorException.class)
+    public ProblemCompileResponseDTO doWhenCompileErrorExceptionThrown(CompileErrorException e) {
+        return ProblemCompileResponseDTO.compileError(e.getMessage(), e.getFeedback());
     }
 
     @ExceptionHandler(Exception.class)

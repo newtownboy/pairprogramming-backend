@@ -193,11 +193,10 @@ public class ProblemApiController {
      * @return 컴파일 결과를 담은 응답
      */
     @PostMapping("/compile")
-    public ApiResponse<?> compileProblem(@RequestBody ProblemAnswerRequestDTO requestDTO, HttpServletRequest request) {
+    public ProblemCompileResponseDTO compileProblem(@RequestBody ProblemAnswerRequestDTO requestDTO, HttpServletRequest request) {
         Problem foundProblem = problemService.findProblemById(requestDTO.getProblemId());
         Member foundMember = memberService.findMemberById((Long) request.getAttribute("memberId"));
 
-        List<ProblemTestResult> problemTestResults = problemService.compile(ProblemAnswer.of(requestDTO), foundProblem, foundMember);
-        return ApiResponse.createSuccess(problemTestResults);
+        return ProblemCompileResponseDTO.of(problemService.compile(ProblemAnswer.of(requestDTO), foundProblem, foundMember));
     }
 }

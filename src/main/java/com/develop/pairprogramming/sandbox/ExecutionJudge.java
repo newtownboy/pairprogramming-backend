@@ -31,16 +31,20 @@ final class ExecutionJudge {
         return new ExecutionResult(verdict.status, verdict.cases, verdict.message, elapsed, diagnostics);
     }
 
+    static ExecutionResult timedOut(String stdout, int caseCount, String message, long elapsed, String diagnostics) {
+        return new ExecutionResult(ExecutionStatus.TIME_LIMIT_EXCEEDED, finishedCases(stdout, caseCount), message, elapsed, diagnostics);
+    }
+
     private record Verdict(ExecutionStatus status, List<CaseResult> cases, String message, boolean done) {
     }
 
     private static Verdict verdict(ContainerExit exit, String stdout, boolean truncated, int caseCount) {
         // Docker의 OOMKilled는 PID 1이 OOM kill될 때 가끔 빠진다. 컨테이너 안 셸이 남긴 cgroup 기록도 같이 본다.
         if (exit.oomKilled() || hasOomMarker(stdout)) {
-            return new Verdict(ExecutionStatus.MEMORY_LIMIT_EXCEEDED, List.of(), "메모리 제한을 넘었습니다.", false);
+            return new Verdict(ExecutionStatus.MEMORY_LIMIT_EXCEEDED, finishedCases(stdout, caseCount), "메모리 제한을 넘었습니다.", false);
         }
         if (truncated) {
-            return new Verdict(ExecutionStatus.OUTPUT_LIMIT_EXCEEDED, List.of(), "출력이 너무 깁니다.", false);
+            return new Verdict(ExecutionStatus.OUTPUT_LIMIT_EXCEEDED, finishedCases(stdout, caseCount), "출력이 너무 깁니다.", false);
         }
 
         List<CaseResult> cases = new ArrayList<>();
@@ -60,14 +64,10 @@ final class ExecutionJudge {
                     return new Verdict(ExecutionStatus.COMPILE_ERROR, List.of(), detail.strip(), false);
                 }
                 case "CASE" -> {
-                    String kind = parts[1];
-                    long millis = Long.parseLong(parts[2]);
-                    String body = parts.length > 3 ? decode(parts[3]) : "";
-                    if (kind.equals("OK")) {
-                        cases.add(new CaseResult(body, null, millis));
-                    } else {
-                        cases.add(new CaseResult(null, body, millis));
-                        status = worse(status, kind.equals("MLE") ? ExecutionStatus.MEMORY_LIMIT_EXCEEDED : ExecutionStatus.RUNTIME_ERROR);
+                    CaseResult caseResult = parseCase(parts);
+                    cases.add(caseResult);
+                    if (caseResult.isError()) {
+                        status = worse(status, caseResult.status());
                     }
                 }
                 case "DONE" -> done = true;
@@ -88,6 +88,42 @@ final class ExecutionJudge {
             status = ExecutionStatus.RUNTIME_ERROR;
         }
         return new Verdict(status, cases, message, done);
+    }
+
+    private static CaseResult parseCase(String[] parts) {
+        String kind = parts[1];
+        long millis = Long.parseLong(parts[2]);
+        String body = parts.length > 3 ? decode(parts[3]) : "";
+        return switch (kind) {
+            case "OK" -> new CaseResult(body, null, millis);
+            case "MLE" -> new CaseResult(null, body, millis, ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
+            default -> new CaseResult(null, body, millis);
+        };
+    }
+
+    /**
+     * 도중에 끊긴 실행에서 끊기기 전에 끝난 케이스만 모은다. 줄바꿈까지 나온 줄만 믿는다.
+     * 결과가 다 나왔어도 실행이 끝까지 가지 못했으니 마지막 케이스는 결과가 없는 것으로 둔다.
+     */
+    private static List<CaseResult> finishedCases(String stdout, int caseCount) {
+        List<CaseResult> cases = new ArrayList<>();
+        String prefix = SandboxScripts.MARKER + "CASE ";
+        String complete = stdout.substring(0, stdout.lastIndexOf('\n') + 1);
+        for (String line : complete.split("\n")) {
+            if (cases.size() >= caseCount - 1) {
+                break;
+            }
+            if (!line.startsWith(prefix)) {
+                continue;
+            }
+            try {
+                cases.add(parseCase(line.substring(SandboxScripts.MARKER.length()).trim().split(" ", 4)));
+            } catch (RuntimeException e) {
+                // 사용자 코드가 러너 출력을 흉내 낸 깨진 줄. 여기까지만 쓴다.
+                break;
+            }
+        }
+        return cases;
     }
 
     private static boolean hasOomMarker(String stdout) {

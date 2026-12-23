@@ -210,7 +210,7 @@ public class ProblemService {
      * 사용자 코드에는 입력만 넘기고, 기대 출력과의 비교는 서버에서 한다.
      */
     @Transactional
-    public List<ProblemTestResult> compile(ProblemAnswer problemAnswer, Problem problem, Member member) {
+    public JudgeResult compile(ProblemAnswer problemAnswer, Problem problem, Member member) {
         List<ProblemTestCase> testCases = problemRepository.findAllProblemTestCasesByProblem(problem);
         ExecutionResult executionResult = codeExecutor.execute(new ExecutionRequest(
                 problemAnswer.getLanguage(),
@@ -218,14 +218,15 @@ public class ProblemService {
                 testCases.stream().map(ProblemTestCase::getInput).toList()));
 
         if (executionResult.status() == ExecutionStatus.COMPILE_ERROR) {
-            throw new CompileErrorException(executionResult.message());
+            throw new CompileErrorException(executionResult.message(),
+                    feedback(problem, problemAnswer, List.of(), executionResult));
         }
         if (executionResult.status() == ExecutionStatus.SYSTEM_ERROR) {
             throw new CodeExecutionException(executionResult.message());
         }
 
         List<ProblemTestResult> problemTestResults = grade(testCases, executionResult);
-        boolean isSuccess = problemTestResults.stream().allMatch(result -> result.getStatus().equals("SUCCESS"));
+        JudgeFeedback feedback = feedback(problem, problemAnswer, testCases, executionResult);
 
         List<ProblemAnswer> foundProblemAnswers = problemRepository.findProblemAnswerByProblemAndLanguageAndMember(problem, problemAnswer.getLanguage(), member);
         if (!foundProblemAnswers.isEmpty()) {
@@ -236,7 +237,7 @@ public class ProblemService {
                     .code(foundProblemAnswer.getCode())
                     .language(foundProblemAnswer.getLanguage())
                     .uuid(foundProblemAnswer.getUuid())
-                    .status(isSuccess ? ProblemStatus.SUCCESS : ProblemStatus.FAIL)
+                    .status(feedback.status() == JudgeStatus.ACCEPTED ? ProblemStatus.SUCCESS : ProblemStatus.FAIL)
                     .submitDate(new Timestamp(System.currentTimeMillis()))
                     .problemId(problem.getProblemId())
                     .problemAnswer(foundProblemAnswer)
@@ -245,16 +246,15 @@ public class ProblemService {
             problemRepository.saveProblemAnswerSubmit(problemAnswerSubmit);
         }
 
-        return problemTestResults;
+        return new JudgeResult(problemTestResults, feedback);
     }
 
     private List<ProblemTestResult> grade(List<ProblemTestCase> testCases, ExecutionResult executionResult) {
         List<ProblemTestResult> problemTestResults = new ArrayList<>();
         for (int i = 0; i < testCases.size(); i++) {
             ProblemTestCase testCase = testCases.get(i);
-            CaseResult caseResult = i < executionResult.cases().size() ? executionResult.cases().get(i) : null;
+            CaseResult caseResult = caseAt(executionResult, i);
 
-            boolean passed = caseResult != null && !caseResult.isError() && testCase.getOutput().equals(caseResult.output());
             String message;
             if (caseResult == null) {
                 message = executionResult.message() != null ? executionResult.message() : executionResult.status().name();
@@ -262,15 +262,84 @@ public class ProblemService {
                 message = caseResult.isError() ? caseResult.error() : "";
             }
 
+            Excerpt input = Excerpt.of(testCase.getInput());
+            Excerpt expected = Excerpt.of(testCase.getOutput());
+            Excerpt actual = Excerpt.of(caseResult == null ? null : caseResult.output());
             problemTestResults.add(ProblemTestResult.builder()
                     .problemTestCaseNo(i + 1L)
-                    .input(testCase.getInput())
-                    .expectedOutput(testCase.getOutput())
-                    .actualOutput(caseResult == null ? null : caseResult.output())
-                    .message(message)
-                    .status(passed ? "SUCCESS" : "FAIL")
+                    .input(input.text())
+                    .inputTruncated(input.truncated())
+                    .expectedOutput(expected.text())
+                    .expectedOutputTruncated(expected.truncated())
+                    .actualOutput(actual.text())
+                    .actualOutputTruncated(actual.truncated())
+                    .message(Excerpt.of(message).text())
+                    .status(isPassed(testCase, caseResult) ? "SUCCESS" : "FAIL")
                     .build());
         }
         return problemTestResults;
+    }
+
+    /**
+     * 전체 판정은 처음 틀린 케이스를 따른다. 앞 케이스가 오답이고 뒤에서 시간 초과가 났으면 오답이다.
+     */
+    private JudgeFeedback feedback(Problem problem, ProblemAnswer problemAnswer, List<ProblemTestCase> testCases, ExecutionResult executionResult) {
+        for (int i = 0; i < testCases.size(); i++) {
+            ProblemTestCase testCase = testCases.get(i);
+            CaseResult caseResult = caseAt(executionResult, i);
+            if (isPassed(testCase, caseResult)) {
+                continue;
+            }
+
+            JudgeStatus status;
+            if (caseResult == null) {
+                status = judgeStatus(executionResult.status());
+            } else {
+                status = caseResult.isError() ? judgeStatus(caseResult.status()) : JudgeStatus.WRONG_ANSWER;
+            }
+            Excerpt input = Excerpt.of(testCase.getInput());
+            Excerpt expected = Excerpt.of(testCase.getOutput());
+            Excerpt actual = Excerpt.of(caseResult == null ? null : caseResult.output());
+            return new JudgeFeedback(problem.getProblemId(), problemAnswer.getLanguage(), status,
+                    new JudgeFeedback.FirstFailedCase(i + 1L, input.text(), expected.text(), actual.text(),
+                            input.truncated(), expected.truncated(), actual.truncated()),
+                    null, executionResult.elapsedMillis());
+        }
+        return new JudgeFeedback(problem.getProblemId(), problemAnswer.getLanguage(), judgeStatus(executionResult.status()),
+                null, executionResult.compileErrorLine(), executionResult.elapsedMillis());
+    }
+
+    private static CaseResult caseAt(ExecutionResult executionResult, int index) {
+        return index < executionResult.cases().size() ? executionResult.cases().get(index) : null;
+    }
+
+    private static boolean isPassed(ProblemTestCase testCase, CaseResult caseResult) {
+        return caseResult != null && !caseResult.isError() && testCase.getOutput().equals(caseResult.output());
+    }
+
+    private static JudgeStatus judgeStatus(ExecutionStatus status) {
+        return switch (status) {
+            case OK -> JudgeStatus.ACCEPTED;
+            case COMPILE_ERROR -> JudgeStatus.COMPILE_ERROR;
+            case RUNTIME_ERROR -> JudgeStatus.RUNTIME_ERROR;
+            case TIME_LIMIT_EXCEEDED -> JudgeStatus.TIME_LIMIT_EXCEEDED;
+            case MEMORY_LIMIT_EXCEEDED -> JudgeStatus.MEMORY_LIMIT_EXCEEDED;
+            case OUTPUT_LIMIT_EXCEEDED -> JudgeStatus.OUTPUT_LIMIT_EXCEEDED;
+            case SYSTEM_ERROR -> throw new IllegalArgumentException("판정이 아닌 상태: " + status);
+        };
+    }
+
+    /** 응답에 담을 앞부분. 큰 입력을 그대로 보내면 응답이 수십 KB가 된다. */
+    private record Excerpt(String text, boolean truncated) {
+        private static final int MAX_LENGTH = 1_000;
+
+        static Excerpt of(String value) {
+            if (value == null || value.length() <= MAX_LENGTH) {
+                return new Excerpt(value, false);
+            }
+            // 이모지처럼 char 두 개로 된 글자는 가운데서 자르지 않는다
+            int end = Character.isHighSurrogate(value.charAt(MAX_LENGTH - 1)) ? MAX_LENGTH - 1 : MAX_LENGTH;
+            return new Excerpt(value.substring(0, end), true);
+        }
     }
 }

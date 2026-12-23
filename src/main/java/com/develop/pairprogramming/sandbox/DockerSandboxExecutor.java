@@ -138,7 +138,7 @@ public class DockerSandboxExecutor implements CodeExecutor {
             boolean finished = waitFor(containerId);
             if (!finished) {
                 docker.killContainerCmd(containerId).exec();
-                return new ExecutionResult(ExecutionStatus.TIME_LIMIT_EXCEEDED, List.of(),
+                return ExecutionJudge.timedOut(readLogs(containerId).stdout(), request.inputs().size(),
                         "실행 시간 제한(" + properties.getTimeLimit().toSeconds() + "초)을 넘었습니다.", elapsed(start),
                         "killed after " + properties.getTimeLimit().toMillis() + "ms");
             }
@@ -200,7 +200,8 @@ public class DockerSandboxExecutor implements CodeExecutor {
                     return;
                 }
                 byte[] payload = frame.getPayload();
-                if (stdout.size() + payload.length > limit) {
+                // 한 번 넘치면 뒤 출력은 버린다. 중간이 빠지면 케이스 순서가 어긋난다.
+                if (truncated[0] || stdout.size() + payload.length > limit) {
                     truncated[0] = true;
                     return;
                 }

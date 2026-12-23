@@ -69,4 +69,85 @@ class ExecutionJudgeTest {
                 .hasSizeLessThan(500);
         assertThat(result.toString()).contains("exit=1");
     }
+
+    @Test
+    void 케이스마다_오류와_메모리_초과를_구분한다() {
+        String stdout = caseLine("OK", "a") + caseLine("ERR", "boom") + caseLine("MLE", "MemoryError") + "@@PP DONE\n";
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(0L, false), stdout, false, 3, 10);
+
+        assertThat(result.cases()).extracting(CaseResult::status).containsExactly(
+                ExecutionStatus.OK, ExecutionStatus.RUNTIME_ERROR, ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
+    }
+
+    @Test
+    void 도중에_OOM으로_끝나도_앞_케이스_결과는_남긴다() {
+        String stdout = caseLine("OK", "a") + caseLine("OK", "b") + "@@PP OOM\n";
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(137L, false), stdout, false, 4, 10);
+
+        assertThat(result.status()).isEqualTo(ExecutionStatus.MEMORY_LIMIT_EXCEEDED);
+        assertThat(result.cases()).extracting(CaseResult::output).containsExactly("a", "b");
+    }
+
+    @Test
+    void 출력이_잘리면_끝까지_나온_케이스만_남긴다() {
+        String cut = caseLine("OK", "x".repeat(300)).substring(0, 100);
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(0L, false), caseLine("OK", "a") + cut, true, 3, 10);
+
+        assertThat(result.status()).isEqualTo(ExecutionStatus.OUTPUT_LIMIT_EXCEEDED);
+        assertThat(result.cases()).extracting(CaseResult::output).containsExactly("a");
+    }
+
+    @Test
+    void 시간_초과로_끊겨도_앞_케이스_결과는_남긴다() {
+        ExecutionResult result = ExecutionJudge.timedOut(caseLine("OK", "a"), 3, "시간 초과", 10_000, "killed");
+
+        assertThat(result.status()).isEqualTo(ExecutionStatus.TIME_LIMIT_EXCEEDED);
+        assertThat(result.message()).isEqualTo("시간 초과");
+        assertThat(result.cases()).extracting(CaseResult::output).containsExactly("a");
+    }
+
+    @Test
+    void 끊긴_실행은_결과가_다_나와도_마지막_케이스를_실패로_남긴다() {
+        ExecutionResult result = ExecutionJudge.timedOut(caseLine("OK", "a") + caseLine("OK", "b"), 2, "시간 초과", 10_000, "killed");
+
+        assertThat(result.cases()).extracting(CaseResult::output).containsExactly("a");
+    }
+
+    @Test
+    void 끊긴_실행에_깨진_줄이_있어도_판정은_유지한다() {
+        ExecutionResult result = ExecutionJudge.timedOut(caseLine("OK", "a") + "@@PP CASE\n@@PP CASE OK x !!\n", 3, "시간 초과", 10_000, "killed");
+
+        assertThat(result.status()).isEqualTo(ExecutionStatus.TIME_LIMIT_EXCEEDED);
+        assertThat(result.cases()).hasSize(1);
+    }
+
+    @Test
+    void 자바_컴파일_오류는_첫_오류의_줄_번호를_찾는다() {
+        String stdout = "@@PP COMPILE_ERROR\nSolution.java:2: warning: [x] y\nSolution.java:7: error: ';' expected\n  code\nSolution.java:9: error: z\n2 errors\n";
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(0L, false), stdout, false, 1, 10);
+
+        assertThat(result.compileErrorLine()).isEqualTo(7);
+    }
+
+    @Test
+    void 파이썬_문법_오류의_줄_번호를_찾는다() {
+        String stdout = "@@PP COMPILE_ERROR\nexpected an indented block after function definition on line 1 (solution.py, line 2)\n";
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(0L, false), stdout, false, 1, 10);
+
+        assertThat(result.compileErrorLine()).isEqualTo(2);
+    }
+
+    @Test
+    void 사용자_코드의_줄이_아니면_줄_번호를_비운다() {
+        String stdout = "@@PP COMPILE_ERROR\nPpRunner.java:17: error: duplicate class: PpRunner\n1 error\n";
+
+        ExecutionResult result = ExecutionJudge.judge(new ContainerExit(0L, false), stdout, false, 1, 10);
+
+        assertThat(result.compileErrorLine()).isNull();
+    }
 }
